@@ -19,6 +19,27 @@ const migrations = [
         createdAt TEXT NOT NULL DEFAULT (datetime('now', 'utc'))
       );
     `
+  },
+  {
+    id: 2,
+    name: '002_phase_2_additions',
+    up: `
+      ALTER TABLE site_visits ADD COLUMN idempotencyKey TEXT;
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_site_visits_idempotency_key ON site_visits(idempotencyKey);
+
+      CREATE TABLE IF NOT EXISTS visit_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        visitId INTEGER NOT NULL,
+        previousStatus TEXT,
+        newStatus TEXT,
+        previousNotes TEXT,
+        newNotes TEXT,
+        changedBy TEXT NOT NULL,
+        reason TEXT,
+        changedAt TEXT NOT NULL DEFAULT (datetime('now', 'utc')),
+        FOREIGN KEY (visitId) REFERENCES site_visits(id) ON DELETE CASCADE
+      );
+    `
   }
 ];
 
