@@ -12,12 +12,37 @@ app.use(express.json());
 // API Routes
 app.use('/api/visits', visitRoutes);
 
-// Locate public/dist path robustly for both dev (ts-node) and production (dist/)
-const publicPath = fs.existsSync(path.join(__dirname, 'public/dist'))
-  ? path.join(__dirname, 'public/dist')
-  : fs.existsSync(path.join(__dirname, '../public/dist'))
-    ? path.join(__dirname, '../public/dist')
-    : path.join(process.cwd(), 'public/dist');
+// Define candidate paths in order of preference
+const candidatePaths = [
+  path.join(__dirname, '../public'),
+  path.join(__dirname, 'public'),
+  path.join(process.cwd(), 'public'),
+  path.join(process.cwd(), 'dist/public')
+];
+
+// Dynamically resolve the static directory containing index.html
+let publicPath = '';
+for (const candidate of candidatePaths) {
+  if (fs.existsSync(path.join(candidate, 'index.html'))) {
+    publicPath = candidate;
+    break;
+  }
+}
+
+// Fallback to whichever directory exists if none contains index.html
+if (!publicPath) {
+  for (const candidate of candidatePaths) {
+    if (fs.existsSync(candidate)) {
+      publicPath = candidate;
+      break;
+    }
+  }
+}
+
+// Default fallback to the first candidate path if none exist at all
+if (!publicPath) {
+  publicPath = candidatePaths[0];
+}
 
 app.use(express.static(publicPath));
 
